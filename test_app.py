@@ -1,6 +1,6 @@
 import unittest
 
-from app import add, multiply
+from app import add, divide, multiply
 
 
 class TestApp(unittest.TestCase):
@@ -10,6 +10,13 @@ class TestApp(unittest.TestCase):
 
     def test_multiply(self):
         self.assertEqual(multiply(2, 3), 6)
+
+    def test_divide(self):
+        self.assertEqual(divide(6, 3), 2)
+
+    def test_divide_by_zero(self):
+        with self.assertRaises(ZeroDivisionError):
+            divide(6, 0)
 
 
 if __name__ == "__main__":
