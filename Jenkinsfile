@@ -41,6 +41,8 @@ pipeline {
                 sh '''
                     mkdir -p dist
                     cp app.py dist/
+                    cp index.html dist/
+                    cp Dockerfile dist/
                     tar -czf application.tar.gz dist/
                 '''
 
