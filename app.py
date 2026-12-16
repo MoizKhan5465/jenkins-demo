@@ -14,4 +14,4 @@ def divide(a, b):
     return a / b
 
 
-#4 functions
+# 4 functions
