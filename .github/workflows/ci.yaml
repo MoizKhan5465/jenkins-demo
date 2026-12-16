@@ -69,3 +69,20 @@ jobs:
           context: .
           push: true
           tags: ${{ secrets.DOCKER_HUB_USERNAME }}/my-app:latest
+
+
+
+      - name: Check if image exists on Docker Hub
+        run: |
+          echo "Checking image on Docker Hub..."
+          docker manifest inspect ${{ secrets.DOCKER_HUB_USERNAME }}/my-app:latest
+          echo "✅ Image EXISTS on Docker Hub"
+
+      - name: Verify image can be pulled from Docker Hub
+        run: |
+          echo "Trying to pull image..."
+          docker pull ${{ secrets.DOCKER_HUB_USERNAME }}/my-app:latest
+          echo "✅ Image successfully UPLOADED and PULLED"
+
+      - name: Show pulled image details
+        run: docker images ${{ secrets.DOCKER_HUB_USERNAME }}/my-app:latest
