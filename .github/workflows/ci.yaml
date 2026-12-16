@@ -52,7 +52,7 @@ jobs:
     name: Build and Push Docker Image
     runs-on: ubuntu-latest
     needs: [lint, test]  # only runs if BOTH pass
-    if: github.event_name == 'push'  # don't push image on pull_request
+    
     steps:
       - name: Check out code
         uses: actions/checkout@v4
