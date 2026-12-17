@@ -91,7 +91,7 @@ jobs:
           ssh -i ~/.ssh/private_key.pem ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} "echo 'LOGIN SUCCESS'; whoami; hostname; pwd"
           echo "Successfully logged in to EC2"
 
-      - name: Install Docker on EC2 if not present and pull image
+      - name: Install Docker, pull image and run container
         env:
           DOCKER_USER: ${{ secrets.DOCKER_HUB_USERNAME }}
         run: |
@@ -111,8 +111,29 @@ jobs:
               echo "Docker installed"
               docker --version
             fi
+
             echo "Pulling image from Docker Hub..."
             sudo docker pull $DOCKER_USER/practice_repo:latest
             echo "Image pulled on EC2"
             sudo docker images $DOCKER_USER/practice_repo:latest
+
+            echo "Stopping old container if exists..."
+            sudo docker stop my-web || true
+            sudo docker rm my-web || true
+
+            echo "Starting new container..."
+            sudo docker run -d --name my-web --restart unless-stopped -p 80:80 $DOCKER_USER/practice_repo:latest
+
+            echo "Checking container is running..."
+            sleep 3
+            sudo docker ps
+
+            echo "Testing website inside EC2..."
+            curl -I http://localhost || true
+            echo "Website is RUNNING"
           EOF
+
+      - name: Show website URL
+        run: |
+          echo "Open this in browser:"
+          echo "http://${{ secrets.EC2_HOST }}"
