@@ -46,7 +46,7 @@ jobs:
     name: Build and Push Docker Image
     runs-on: ubuntu-latest
     needs: [lint, test]
-    if: 【entity-github¦canonical_name=GitHub】.event_name == 'push'
+    if: github.event_name == 'push'
     steps:
       - name: Check out code
         uses: actions/checkout@v4
@@ -65,18 +65,18 @@ jobs:
           provenance: false
           tags: |
             ${{ secrets.DOCKER_HUB_USERNAME }}/practice_repo:latest
-            ${{ secrets.DOCKER_HUB_USERNAME }}/practice_repo:${{ 【entity-github¦canonical_name=GitHub】.sha }}
+            ${{ secrets.DOCKER_HUB_USERNAME }}/practice_repo:${{ github.sha }}
 
       - name: Check if image exists on Docker Hub
         run: |
           docker manifest inspect ${{ secrets.DOCKER_HUB_USERNAME }}/practice_repo:latest
-          echo "✅ Image EXISTS on Docker Hub"
+          echo "Image EXISTS on Docker Hub"
 
   deploy:
     name: Deploy to EC2
     runs-on: ubuntu-latest
     needs: [docker]
-    if: 【entity-github¦canonical_name=GitHub】.event_name == 'push'
+    if: github.event_name == 'push'
     steps:
       - name: Setup SSH key
         run: |
@@ -88,30 +88,31 @@ jobs:
       - name: Check EC2 login
         run: |
           echo "Trying to login to EC2..."
-          ssh -i ~/.ssh/private_key.pem ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} "echo '✅ LOGIN SUCCESS'; whoami; hostname; pwd"
-          echo "✅ 【entity-GitHub¦canonical_name=GitHub】 successfully logged in to EC2"
+          ssh -i ~/.ssh/private_key.pem ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} "echo 'LOGIN SUCCESS'; whoami; hostname; pwd"
+          echo "Successfully logged in to EC2"
 
       - name: Install Docker on EC2 if not present and pull image
+        env:
+          DOCKER_USER: ${{ secrets.DOCKER_HUB_USERNAME }}
         run: |
-          ssh -i ~/.ssh/private_key.pem ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << 'EOF'
+          ssh -i ~/.ssh/private_key.pem ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} "DOCKER_USER=$DOCKER_USER bash -s" << 'EOF'
             set -e
             echo "Checking Docker..."
             if command -v docker >/dev/null 2>&1; then
-              echo "✅ Docker already installed"
+              echo "Docker already installed"
               docker --version
             else
-              echo "❌ Docker not found, installing..."
+              echo "Docker not found, installing..."
               sudo apt-get update -y
               sudo apt-get install -y docker.io
               sudo systemctl enable docker
               sudo systemctl start docker
               sudo usermod -aG docker $USER
-              echo "✅ Docker installed"
+              echo "Docker installed"
               docker --version
             fi
-
             echo "Pulling image from Docker Hub..."
-            sudo docker pull ${{ secrets.DOCKER_HUB_USERNAME }}/practice_repo:latest
-            echo "✅ Image pulled on EC2"
-            sudo docker images ${{ secrets.DOCKER_HUB_USERNAME }}/practice_repo:latest
+            sudo docker pull $DOCKER_USER/practice_repo:latest
+            echo "Image pulled on EC2"
+            sudo docker images $DOCKER_USER/practice_repo:latest
           EOF
